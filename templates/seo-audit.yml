@@ -1,0 +1,108 @@
+# Weekly SEO + GEO audit of your site, with GitHub issues and a pinned dashboard.
+# Copy this file to .github/workflows/seo-audit.yml in YOUR SITE's repository, and put
+# seo-geo.config.json at the root of that repository (see GUIDE.md, step 4).
+#
+# Every Monday (and when you click "Run workflow") it:
+#   1. tests a few live pages with PageSpeed Insights      (needs the PAGESPEED_API_KEY secret)
+#   2. reads Google Search Console                          (needs the GSC_SERVICE_ACCOUNT secret)
+#   3. audits the live site and scores it out of 100        (no secret needed)
+#   4. records the score in an "audit-history" branch
+#   5. opens one issue per failing check, closes it when it passes, with a plain-language
+#      explanation written by GitHub Models (free with the workflow token)
+#   6. rewrites a pinned "Audit dashboard" issue: score and Google numbers over time
+# Without the optional secrets, those checks show N/A and are left out of the score.
+name: SEO and GEO audit
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write # the audit-history branch
+  issues: write # one issue per failing check, and the dashboard
+  models: read # GitHub Models: plain-language explanations in the issues
+
+concurrency:
+  group: seo-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: site
+      - uses: actions/checkout@v4
+        with:
+          repository: zakariaessaiydy/seo-geo-toolkit
+          path: toolkit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: toolkit
+
+      # Static sites only, optional: build the site here and add "--dist ../site/dist" to the
+      # audit below to audit every page instead of a sample of the live site. For example:
+      # - run: npm ci && npm run build
+      #   working-directory: site
+
+      - name: PageSpeed Insights and Search Console
+        working-directory: toolkit
+        env:
+          PAGESPEED_API_KEY: ${{ secrets.PAGESPEED_API_KEY }}
+          GSC_SERVICE_ACCOUNT: ${{ secrets.GSC_SERVICE_ACCOUNT }}
+        run: |
+          npm run pagespeed -- --config ../site/seo-geo.config.json \
+            || echo "PageSpeed failed: those checks are N/A this week."
+          npm run search-console -- --config ../site/seo-geo.config.json \
+            || echo "Search Console failed: those checks are N/A this week."
+
+      - name: Audit
+        working-directory: toolkit
+        run: |
+          git -C ../site fetch --depth=1 origin audit-history 2>/dev/null \
+            && git -C ../site show FETCH_HEAD:history.json > history.json || rm -f history.json
+          npm run audit -- --config ../site/seo-geo.config.json --out report.json \
+            --pagespeed .seo-geo/pagespeed.json --search-console .seo-geo/search-console.json \
+            --history history.json --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Record in the audit-history branch
+        working-directory: site
+        run: |
+          if git ls-remote --exit-code --heads origin audit-history > /dev/null; then
+            git fetch --depth=1 origin audit-history
+            git worktree add ../history FETCH_HEAD
+          else
+            git worktree add --detach ../history
+            git -C ../history checkout --orphan audit-history
+            git -C ../history rm -rfq --ignore-unmatch .
+          fi
+          (cd ../toolkit && npm run record -- report.json ../history \
+            --date "$(date -u +%F)" --commit "$GITHUB_SHA")
+          cd ../history
+          git add history.json latest.json
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Audit $(date -u +%F)"
+          git push origin HEAD:refs/heads/audit-history
+
+      - name: Issues and dashboard
+        working-directory: toolkit
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          npm run issues -- report.json --config ../site/seo-geo.config.json \
+            --date "$(date -u +%F)" --run-url "$RUN_URL" --explain
+          npm run dashboard -- report.json ../history/history.json \
+            --date "$(date -u +%F)" --run-url "$RUN_URL"
+
+      # Optional: tell Bing (and ChatGPT search, which uses Bing) about new pages. Needs
+      # indexNowKey in the config and the key file served at /<key>.txt (GUIDE.md, step 7).
+      # - name: IndexNow
+      #   working-directory: toolkit
+      #   run: npm run indexnow -- --config ../site/seo-geo.config.json

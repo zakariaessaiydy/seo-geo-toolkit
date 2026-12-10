@@ -1,0 +1,50 @@
+{
+  "id": "https://example.com/",
+  "loadingExperience": {
+    "id": "https://example.com/",
+    "origin_fallback": true,
+    "metrics": {
+      "LARGEST_CONTENTFUL_PAINT_MS": { "percentile": 2300, "category": "FAST" },
+      "CUMULATIVE_LAYOUT_SHIFT_SCORE": { "percentile": 4, "category": "FAST" },
+      "INTERACTION_TO_NEXT_PAINT": { "percentile": 180, "category": "FAST" }
+    },
+    "overall_category": "FAST"
+  },
+  "originLoadingExperience": {
+    "id": "https://example.com",
+    "metrics": {
+      "LARGEST_CONTENTFUL_PAINT_MS": { "percentile": 2300, "category": "FAST" },
+      "CUMULATIVE_LAYOUT_SHIFT_SCORE": { "percentile": 4, "category": "FAST" },
+      "INTERACTION_TO_NEXT_PAINT": { "percentile": 180, "category": "FAST" }
+    },
+    "overall_category": "FAST"
+  },
+  "lighthouseResult": {
+    "requestedUrl": "https://example.com/",
+    "finalUrl": "https://example.com/",
+    "lighthouseVersion": "12.6.0",
+    "categories": {
+      "performance": { "id": "performance", "title": "Performance", "score": 0.87 },
+      "accessibility": { "id": "accessibility", "title": "Accessibility", "score": 0.96 }
+    },
+    "audits": {
+      "largest-contentful-paint": {
+        "id": "largest-contentful-paint",
+        "score": 0.72,
+        "numericValue": 3120.4
+      },
+      "cumulative-layout-shift": {
+        "id": "cumulative-layout-shift",
+        "score": 1,
+        "numericValue": 0.0123
+      },
+      "total-blocking-time": { "id": "total-blocking-time", "score": 0.95, "numericValue": 140.2 },
+      "first-contentful-paint": {
+        "id": "first-contentful-paint",
+        "score": 0.9,
+        "numericValue": 1500
+      }
+    }
+  },
+  "analysisUTCTimestamp": "2026-12-07T03:31:00.000Z"
+}

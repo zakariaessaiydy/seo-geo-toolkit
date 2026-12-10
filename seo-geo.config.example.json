@@ -1,0 +1,13 @@
+{
+  "siteUrl": "https://example.com",
+  "siteName": "Example",
+  "description": "A recipe blog with about 300 recipes, built with WordPress.",
+  "hubs": ["/", "/recipes", "/blog"],
+  "templates": ["^/recipes/[^/]+$", "^/blog/[^/]+$"],
+  "aboutPath": "/about",
+  "privacyPath": "/privacy",
+  "disclosure": "affiliate|commission|sponsored|advertis",
+  "skipChecks": [],
+  "maxPages": 300,
+  "maxLinkChecks": 300
+}

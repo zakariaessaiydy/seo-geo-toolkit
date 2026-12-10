@@ -1,0 +1,23 @@
+# Your Site Name
+
+> One or two sentences: what the site is, who it is for, and what it answers better than others.
+> Example: "Example Recipes publishes 300 tested recipes with cost per serving and cooking time,
+> written by a professional cook."
+
+Where the data comes from: name your sources and how often they are updated, e.g. "Prices are
+checked every month in three supermarkets; nutrition from the USDA FoodData Central database."
+
+## Main sections
+
+- [Recipes](https://your-site.com/recipes): every recipe, by course and by ingredient
+- [Guides](https://your-site.com/guides): techniques, with step photos
+- [About](https://your-site.com/about): who writes the site and how recipes are tested
+
+## Key pages
+
+- [Cheap weeknight dinners](https://your-site.com/guides/cheap-dinners): 30 meals under $3 a serving
+- [Glossary](https://your-site.com/glossary): cooking terms explained
+
+## Optional
+
+- [Sitemap](https://your-site.com/sitemap.xml)

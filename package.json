@@ -1,0 +1,32 @@
+{
+  "name": "seo-geo-toolkit",
+  "version": "1.0.0",
+  "description": "Search (SEO) and AI-answer (GEO) audit for any website: a built folder or a live URL. Scores 50 checks out of 100, reads Search Console and PageSpeed for free, and keeps GitHub issues and a dashboard in step.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "audit": "tsx scripts/audit.ts",
+    "pagespeed": "tsx scripts/pagespeed.ts",
+    "search-console": "tsx scripts/search-console.ts",
+    "indexnow": "tsx scripts/indexnow.ts",
+    "record": "tsx scripts/record.ts",
+    "issues": "tsx scripts/issues.ts",
+    "dashboard": "tsx scripts/dashboard.ts",
+    "test": "vitest run",
+    "check": "tsc --noEmit && prettier --check ."
+  },
+  "dependencies": {
+    "node-html-parser": "^9.0.12",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "prettier": "^3.9.9",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.3"
+  }
+}

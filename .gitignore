@@ -1,0 +1,4 @@
+node_modules/
+.seo-geo/
+report.json
+*.log
