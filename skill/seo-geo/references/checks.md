@@ -1,4 +1,4 @@
-# The 47 checks
+# The 50 checks
 
 Categories and their points: Technical SEO 20, Content quality 20, GEO / AI readability 20, Structured data 15, Authority and trust 15, Performance and accessibility 10. A check passes when every page passes, warns at 90% or more, fails under 90%, and is N/A (left out of the score) without data.
 
@@ -25,6 +25,7 @@ Categories and their points: Technical SEO 20, Content quality 20, GEO / AI read
 | `question-headings`        | GEO / AI readability          | medium   | Pages answer questions in headings or FAQ items           |
 | `machine-readable-date`    | GEO / AI readability          | medium   | Pages carry a machine-readable date                       |
 | `lists-or-tables`          | GEO / AI readability          | low      | Pages use lists or tables for facts                       |
+| `descriptive-links`        | GEO / AI readability          | low      | Link texts say where they lead                            |
 | `consistent-site-name`     | GEO / AI readability          | low      | The site name is the same on every page                   |
 | `jsonld-present`           | Structured data               | high     | Indexable pages have JSON-LD                              |
 | `jsonld-valid`             | Structured data               | critical | JSON-LD parses and declares schema.org and a @type        |
@@ -44,6 +45,8 @@ Categories and their points: Technical SEO 20, Content quality 20, GEO / AI read
 | `viewport`                 | Performance and accessibility | high     | Pages set a mobile viewport                               |
 | `image-alt`                | Performance and accessibility | medium   | Images have alt text                                      |
 | `image-dimensions`         | Performance and accessibility | low      | Images have width and height                              |
+| `accessible-names`         | Performance and accessibility | medium   | Links, buttons and form fields have a name                |
+| `list-structure`           | Performance and accessibility | low      | Lists are well formed                                     |
 | `html-size`                | Performance and accessibility | medium   | HTML is under 150 KB                                      |
 | `blocking-scripts`         | Performance and accessibility | low      | No render-blocking scripts in `<head>`                    |
 | `lighthouse-performance`   | Performance and accessibility | high     | Lighthouse mobile performance is 90 or more               |

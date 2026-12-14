@@ -6,7 +6,7 @@ description: Audit and improve a website for Google search (SEO) and AI answers 
 # SEO and GEO for any site
 
 The toolkit is https://github.com/zakariaessaiydy/seo-geo-toolkit (TypeScript, Node 22+, free).
-It scores a site out of 100 on 47 checks in 6 categories and says which pages fail and why.
+It scores a site out of 100 on 50 checks in 6 categories and says which pages fail and why.
 Its GUIDE.md is the user's manual; this skill is how to work with it.
 
 ## 1. Find or install the toolkit

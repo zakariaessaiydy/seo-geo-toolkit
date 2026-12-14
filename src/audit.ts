@@ -1,7 +1,7 @@
 // Search and AI visibility audit of a website. Pure: the caller reads a build folder or crawls the
 // live site and passes strings in (src/sources.ts, scripts/audit.ts). Every check reports evidence, and a check without data is
 // "unknown": it is left out of the score instead of counting as a failure.
-import { parse, type HTMLElement } from "node-html-parser";
+import { NodeType, parse, type HTMLElement, type Node } from "node-html-parser";
 import type { PageSpeedFile, PageSpeedPage, SearchConsoleFile, SiteConfig } from "./schemas.ts";
 
 export type Severity = "critical" | "high" | "medium" | "low";
@@ -78,7 +78,17 @@ export interface PageFacts {
   htmlBytes: number;
   /** External scripts in <head> without async, defer or type="module". */
   blockingScripts: number;
+  /** Links, buttons and form fields with no accessible name, as short tags: `<button.menu>`. */
+  unnamedControls: string[];
+  /** <li> outside a list, and other elements placed directly inside <ul> or <ol>. */
+  invalidListItems: number;
+  /** Text of links that say nothing about where they go: "click here", "read more". */
+  genericLinks: string[];
 }
+
+/** Link texts that say nothing about the target, in English and French. */
+const GENERIC_LINK =
+  /^(click here|here|read more|more|learn more|link|this link|go|cliquez ici|ici|en savoir plus|lire la suite|plus)$/i;
 
 const QUESTION = /\?\s*$|^(how|what|when|where|why|which|who|is|are|can|do|does|should|will)\b/i;
 
@@ -114,6 +124,8 @@ export function analyzePage(path: string, html: string, siteUrl: string): PageFa
     (s) =>
       !s.hasAttribute("async") && !s.hasAttribute("defer") && s.getAttribute("type") !== "module",
   ).length;
+
+  const controls = readControls(root);
 
   const footerText = clean(root.querySelector("footer")?.structuredText ?? "");
   const hasListOrTable = !!(root.querySelector("main") ?? root).querySelector("ul, ol, table, dl");
@@ -161,7 +173,95 @@ export function analyzePage(path: string, html: string, siteUrl: string): PageFa
     textHash: hash(text.toLowerCase()),
     htmlBytes: new TextEncoder().encode(html).length,
     blockingScripts,
+    ...controls,
   };
+}
+
+/** Text an element contributes to an accessible name: alt text, aria-label, not aria-hidden parts. */
+function nameText(node: Node): string {
+  if (node.nodeType === NodeType.TEXT_NODE) return node.text;
+  if (node.nodeType !== NodeType.ELEMENT_NODE) return "";
+  const el = node as HTMLElement;
+  if (el.getAttribute("aria-hidden") === "true" || el.hasAttribute("hidden")) return "";
+  const label = el.getAttribute("aria-label")?.trim();
+  if (label) return ` ${label} `;
+  const tag = el.tagName;
+  if (tag === "IMG" || tag === "AREA") return ` ${el.getAttribute("alt") ?? ""} `;
+  if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEMPLATE") return "";
+  if (tag === "SVG") return ` ${el.querySelector("title")?.text ?? ""} `;
+  return el.childNodes.map(nameText).join("");
+}
+
+/** The accessible name of a control, close to what browsers compute (accname 1.2), from HTML only. */
+function accessibleName(el: HTMLElement, root: HTMLElement): string {
+  const label = el.getAttribute("aria-label")?.trim();
+  if (label) return label;
+  const by = el.getAttribute("aria-labelledby")?.trim();
+  if (by) {
+    const text = clean(
+      by
+        .split(/\s+/)
+        .map((id) => {
+          const target = root.getElementById(id);
+          return target ? nameText(target) : "";
+        })
+        .join(" "),
+    );
+    if (text) return text;
+  }
+  const tag = el.tagName;
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
+    const type = (el.getAttribute("type") ?? "").toLowerCase();
+    // Submit and reset buttons have a default name; image buttons are named by alt.
+    if (type === "submit" || type === "reset") return "default";
+    if (type === "button") return clean(el.getAttribute("value") ?? "");
+    if (type === "image") return clean(el.getAttribute("alt") ?? "");
+    const id = el.getAttribute("id");
+    const forLabel = id
+      ? root.querySelectorAll("label").find((l) => l.getAttribute("for") === id)
+      : undefined;
+    let wrapping: HTMLElement | null = el.parentNode;
+    while (wrapping && wrapping.tagName !== "LABEL") wrapping = wrapping.parentNode;
+    const text = clean([forLabel, wrapping].map((l) => (l ? nameText(l) : "")).join(" "));
+    return text || clean(el.getAttribute("title") ?? el.getAttribute("placeholder") ?? "");
+  }
+  return clean(nameText(el)) || clean(el.getAttribute("title") ?? "");
+}
+
+/** Hidden from everyone: inside a template, or under the hidden attribute. */
+function isHidden(el: HTMLElement): boolean {
+  for (let n: HTMLElement | null = el; n; n = n.parentNode) {
+    if (n.tagName === "TEMPLATE" || n.hasAttribute?.("hidden")) return true;
+  }
+  return false;
+}
+
+/** Controls without a name, broken lists and generic link texts, for the accessibility checks. */
+function readControls(root: HTMLElement) {
+  const tagOf = (el: HTMLElement) => {
+    const cls = el.getAttribute("class")?.trim().split(/\s+/)[0];
+    const id = el.getAttribute("id");
+    return `<${el.tagName.toLowerCase()}${id ? `#${id}` : cls ? `.${cls}` : ""}>`;
+  };
+  const unnamedControls: string[] = [];
+  const genericLinks: string[] = [];
+  const controls = root.querySelectorAll(
+    'a[href], button, [role="button"], [role="link"], input, select, textarea, summary',
+  );
+  for (const el of controls) {
+    if (el.getAttribute("type")?.toLowerCase() === "hidden" || isHidden(el)) continue;
+    const name = accessibleName(el, root);
+    if (!name) unnamedControls.push(tagOf(el));
+    else if (el.tagName === "A" && GENERIC_LINK.test(name)) genericLinks.push(name);
+  }
+  const isList = (el: HTMLElement | null) => !!el && /^(UL|OL|MENU)$/.test(el.tagName);
+  let invalidListItems = root.querySelectorAll("li").filter((li) => !isList(li.parentNode)).length;
+  for (const list of root.querySelectorAll("ul, ol, menu")) {
+    invalidListItems += list.children.filter(
+      (c) => !/^(LI|SCRIPT|TEMPLATE)$/.test(c.tagName),
+    ).length;
+  }
+  return { unnamedControls, invalidListItems, genericLinks };
 }
 
 function clean(s: string): string {
@@ -830,6 +930,23 @@ const CHECKS: (CheckDef & { run: (ctx: Context) => Outcome })[] = [
       ),
   },
   {
+    id: "descriptive-links",
+    category: "geo",
+    title: "Link texts say where they lead",
+    severity: "low",
+    basis: "measured",
+    weight: 1,
+    why: 'Search engines and AI agents read the link text to know the target; "click here" or "read more" says nothing about it.',
+    fix: 'Write the destination in the link: "Lisbon trip cost" instead of "click here".',
+    run: ({ indexable }) =>
+      share(
+        indexable,
+        (p) => p.genericLinks.length === 0,
+        (p) => `${p.path} ("${[...new Set(p.genericLinks)].slice(0, 3).join('", "')}")`,
+        "indexable pages",
+      ),
+  },
+  {
     id: "consistent-site-name",
     category: "geo",
     title: "The site name is the same on every page",
@@ -1182,6 +1299,41 @@ const CHECKS: (CheckDef & { run: (ctx: Context) => Outcome })[] = [
         (p) => p.imagesMissingSize === 0,
         (p) => `${p.path} (${p.imagesMissingSize} of ${p.images})`,
         "pages with images",
+      ),
+  },
+  {
+    id: "accessible-names",
+    category: "performance",
+    title: "Links, buttons and form fields have a name",
+    severity: "medium",
+    basis: "measured",
+    weight: 3,
+    why: "Screen readers and AI agents that browse the page (Lighthouse's agentic browsing audit) find a control by its name: an icon-only button or an unlabeled field is invisible to them.",
+    fix: 'Give icon-only buttons and links an aria-label ("Search the site"), and each field a <label for> or aria-label.',
+    run: ({ pages }) =>
+      share(
+        pages,
+        (p) => p.unnamedControls.length === 0,
+        (p) =>
+          `${p.path} (${p.unnamedControls.length}: ${[...new Set(p.unnamedControls)].slice(0, 3).join(" ")})`,
+        "pages",
+      ),
+  },
+  {
+    id: "list-structure",
+    category: "performance",
+    title: "Lists are well formed",
+    severity: "low",
+    basis: "measured",
+    weight: 1,
+    why: "A <li> outside a list, or a <div> directly inside a <ul>, breaks the list for screen readers and for agents reading the accessibility tree.",
+    fix: "Put each <li> directly inside a <ul> or <ol>, and only <li> elements directly inside lists.",
+    run: ({ pages }) =>
+      share(
+        pages,
+        (p) => p.invalidListItems === 0,
+        (p) => `${p.path} (${p.invalidListItems})`,
+        "pages",
       ),
   },
   {

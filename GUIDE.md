@@ -308,6 +308,7 @@ Use the ids in `skipChecks`. The score weights each check inside its category.
 | `question-headings`        | GEO / AI readability          | medium   | Pages answer questions in headings or FAQ items           |
 | `machine-readable-date`    | GEO / AI readability          | medium   | Pages carry a machine-readable date                       |
 | `lists-or-tables`          | GEO / AI readability          | low      | Pages use lists or tables for facts                       |
+| `descriptive-links`        | GEO / AI readability          | low      | Link texts say where they lead                            |
 | `consistent-site-name`     | GEO / AI readability          | low      | The site name is the same on every page                   |
 | `jsonld-present`           | Structured data               | high     | Indexable pages have JSON-LD                              |
 | `jsonld-valid`             | Structured data               | critical | JSON-LD parses and declares schema.org and a @type        |
@@ -327,6 +328,8 @@ Use the ids in `skipChecks`. The score weights each check inside its category.
 | `viewport`                 | Performance and accessibility | high     | Pages set a mobile viewport                               |
 | `image-alt`                | Performance and accessibility | medium   | Images have alt text                                      |
 | `image-dimensions`         | Performance and accessibility | low      | Images have width and height                              |
+| `accessible-names`         | Performance and accessibility | medium   | Links, buttons and form fields have a name                |
+| `list-structure`           | Performance and accessibility | low      | Lists are well formed                                     |
 | `html-size`                | Performance and accessibility | medium   | HTML is under 150 KB                                      |
 | `blocking-scripts`         | Performance and accessibility | low      | No render-blocking scripts in `<head>`                    |
 | `lighthouse-performance`   | Performance and accessibility | high     | Lighthouse mobile performance is 90 or more               |

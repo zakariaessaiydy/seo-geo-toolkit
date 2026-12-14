@@ -158,6 +158,39 @@ describe("analyzePage", () => {
     );
     expect(f.noindex).toBe(true);
   });
+
+  it("finds links, buttons and fields without an accessible name", () => {
+    const body = `<h1>Controls</h1>
+      <button class="menu icon"><svg aria-hidden="true"><path d="M0"/></svg></button>
+      <button aria-label="Search the site"><svg><path d="M0"/></svg></button>
+      <button><span aria-hidden="true">×</span></button>
+      <button><span aria-hidden="true">×</span><span class="sr-only">Close</span></button>
+      <a href="/cart"><img src="/cart.svg" alt=""></a>
+      <a href="/home"><img src="/logo.svg" alt="Home"></a>
+      <a href="/x" title="Profile"></a>
+      <span id="lbl">Budget</span><input id="budget" aria-labelledby="lbl">
+      <label for="from">From</label><input id="from">
+      <label>To <select><option>Rome</option></select></label>
+      <input type="search" placeholder="Search a city">
+      <input type="text" id="nameless">
+      <input type="hidden" name="token"><input type="submit">
+      <template><button></button></template><div hidden><a href="/y"></a></div>`;
+    const f = analyzePage("/c", page("/c", { body }), SITE);
+    expect(f.unnamedControls).toEqual(["<button.menu>", "<button>", "<a>", "<input#nameless>"]);
+  });
+
+  it("finds broken lists and generic link texts", () => {
+    const body = `<h1>Lists</h1>
+      <ul><li>ok</li><div>not an item</div><li><a href="/rome">Rome trip cost</a></li></ul>
+      <div><li>orphan</li></div>
+      <ol><li><a href="/a">Read more</a></li><li><a href="/b"> click  here </a></li></ol>`;
+    const f = analyzePage("/l", page("/l", { body }), SITE);
+    expect(f.invalidListItems).toBe(2);
+    expect(f.genericLinks).toEqual(["Read more", "click here"]);
+    const r = auditSite(site({ "/": page("/"), "/l": page("/l", { body }) }));
+    expect(check(r, "list-structure").affected).toEqual(["/l (2)"]);
+    expect(check(r, "descriptive-links").affected).toEqual(['/l ("Read more", "click here")']);
+  });
 });
 
 describe("helpers", () => {
@@ -211,6 +244,9 @@ describe("auditSite", () => {
       "ai-crawlers-allowed",
       "jsonld-valid",
       "disclosure",
+      "accessible-names",
+      "list-structure",
+      "descriptive-links",
     ])
       expect(check(r, id).status, id).toBe("pass");
     expect(r.measuredPoints).toBe(100);
